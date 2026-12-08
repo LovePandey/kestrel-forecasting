@@ -1,14 +1,8 @@
-"""Forecast reconciliation: make independently forecast series agree with the hierarchy.
+"""Reconciliation: y_tilde = S P y_hat.
 
-Forecast every series on its own and the entity revenues won't add up to the group
-revenue forecast, and EBITDA won't equal revenue minus costs. Reconciliation projects
-the base forecasts onto the coherent subspace: y_tilde = S P y_hat.
-
-  base         no reconciliation (incoherent, for comparison)
-  bottom_up    P picks the bottom series; aggregates are sums of entity x line forecasts
-  ols          P = (S'S)^-1 S'                      every series weighted equally
-  wls          P = (S'W^-1 S)^-1 S'W^-1             W = in-sample error variance per series,
-                                                    so noisy series are trusted less (MinT, diagonal)
+  bottom_up  P selects the bottom series
+  ols        P = (S'S)^-1 S'
+  wls        P = (S'W^-1 S)^-1 S'W^-1, W = diag(in-sample error variance)
 """
 
 from __future__ import annotations

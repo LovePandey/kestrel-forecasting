@@ -1,9 +1,5 @@
-"""Rolling-origin backtest: every model x reconciliation x cleaning combination, every origin.
-
-For each origin month the models see only data before it (cleaning included: one-offs
-are detected inside the training window only), forecast the next h months, and are
-scored against the actuals as reported. The budget is scored the same way, so the
-question "does the model beat the plan?" gets a straight answer.
+"""Rolling-origin backtest over every model x reconciliation x cleaning combination,
+with the budget scored as one more forecast.
 """
 
 from __future__ import annotations

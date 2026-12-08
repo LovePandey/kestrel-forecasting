@@ -1,11 +1,6 @@
-"""Monthly actuals by entity and P&L line, and the hierarchy that ties them together.
-
-Bottom level: 9 entities x 8 P&L lines = 72 series. Above them:
-  - 8 line totals across the group (sum of the entities)
-  - 9 entity EBITDAs (revenue minus every cost line)
-  - 1 group EBITDA
-Aggregates are rows of a summing matrix S with +1/-1 weights, so "coherent" means more
-than totals adding up: every EBITDA equals revenue minus costs at every level.
+"""72 bottom series (entity x P&L line), 8 group line totals, 9 entity EBITDAs and group
+EBITDA. S uses -1 for cost lines in the EBITDA rows, so reconciled EBITDA always equals
+revenue minus costs.
 """
 
 from __future__ import annotations

@@ -1,12 +1,8 @@
-"""Backtest everything, pick the champion, forecast the next quarter, report.
+"""kestrel-forecast run: backtest, pick the champion, forecast the next quarter, write
+docs/, log to MLflow.
 
-    kestrel-forecast run                    # writes docs/ and logs to MLflow (sqlite:///mlflow.db)
-    kestrel-forecast run --no-mlflow
-
-Intervals are split-conformal: the champion's own backtest errors |actual / forecast - 1|,
-pooled across horizons per hierarchy level, with the finite-sample correction. They are
-calibrated on the first half of the origins and their coverage measured on the second half,
-so the stated coverage is out of sample. The final forecast uses all origins.
+Intervals are split-conformal on the champion's relative errors, pooled over horizons
+per level. Coverage is measured on origins the calibration didn't see.
 """
 
 from __future__ import annotations

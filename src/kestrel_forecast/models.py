@@ -1,13 +1,4 @@
-"""Base forecasters. Each takes a (T x n) history and returns an (h x n) forecast.
-
-  seasonal_naive   same month last year, scaled by last year's growth. The baseline to beat.
-  ets              damped-trend Holt-Winters per series (statsmodels).
-  gbm              one global gradient-boosting model of year-on-year growth across all 90
-                   series, recursive multi-step. Pools evidence instead of fitting each
-                   series on 24-35 points.
-  combo            equal-weight average of ets and seasonal_naive (built in the backtest
-                   from the two base forecasts, so it costs nothing extra).
-"""
+"""Base forecasters: (T x n) history in, (h x n) forecast out."""
 
 from __future__ import annotations
 
@@ -49,11 +40,8 @@ LAGS = (1, 2, 3)
 
 
 def gbm(y: np.ndarray, h: int, months: np.ndarray) -> np.ndarray:
-    """Global model of year-on-year growth: g_t = y_t / y_(t-12) - 1.
-
-    Modelling growth instead of levels takes seasonality out of the problem, so the
-    trees only have to learn how growth evolves, shared across all 90 series. The
-    forecast is last year's same month x (1 + predicted growth), built recursively.
+    """Global gradient boosting on year-on-year growth, all series pooled, recursive.
+    Forecast = same month last year x (1 + predicted growth).
     """
     T, n = y.shape
     base = np.where(np.abs(y[:-12]) < 1e-9, np.nan, y[:-12])

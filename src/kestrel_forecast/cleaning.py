@@ -1,10 +1,5 @@
-"""One-off adjustment before forecasting.
-
-A €500k legal settlement booked in one month will drag every statistical model's next
-forecast upwards. Controllers adjust for one-offs by hand; this does it the same way the
-GL anomaly detector in fpa-ai-toolkit does: score actual/budget per series with a robust
-z-score (median and MAD), and replace flagged months with budget x the series' usual ratio.
-Every adjustment is returned so it can be reviewed, not just silently applied.
+"""Replace one-off months before fitting: robust z of actual/budget per series, flagged
+months set to budget x the series' median ratio. Returns the adjustments for review.
 """
 
 from __future__ import annotations
