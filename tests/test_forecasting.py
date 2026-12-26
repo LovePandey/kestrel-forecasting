@@ -148,6 +148,52 @@ def test_insample_variance_is_positive(long, hier):
     assert (insample_error_var(w) > 0).all()
 
 
+# ------------------------------------------------------------------ intervals
+
+def _errors(rows):
+    """rows of (origin, horizon, level, rel): forecast 100, actual 100 * (1 + rel)."""
+    df = pd.DataFrame(rows, columns=["origin", "horizon", "level", "rel"])
+    return df.assign(forecast=100.0, actual=100.0 * (1 + df.rel)).drop(columns="rel")
+
+
+def test_interval_methods_scale_as_documented():
+    from kestrel_forecast import pipeline as P
+
+    rng = np.random.default_rng(4)
+    rows = [(f"2025-{o:02d}", h, lv, rng.uniform(0, 0.1) * k)
+            for o in range(1, 6) for h in (1, 2, 3) for k, lv in enumerate(P.LEVELS, 1) for _ in range(5)]
+    err = _errors(rows)
+    level = P.interval_table(err, "level").set_index(["level", "horizon"]).q_hi
+    assert level.groupby("level").nunique().eq(1).all()  # same width at every horizon
+    pooled_h = P.interval_table(err, "pooled_h").set_index(["level", "horizon"]).q_hi
+    np.testing.assert_allclose(pooled_h.xs(3, level="horizon") / pooled_h.xs(1, level="horizon"), np.sqrt(3))
+    pooled = P.interval_table(err, "pooled").set_index(["level", "horizon"]).q_hi.xs(1, level="horizon")
+    rel = (err.actual / err.forecast - 1).abs()
+    medians = rel.groupby(err.level).median().reindex(pooled.index)
+    np.testing.assert_allclose(pooled / pooled.iloc[0], medians / medians.iloc[0])
+
+
+def test_expanding_calibration_only_uses_reported_months():
+    """Forecasts for months not yet reported at a test origin carry wide errors; if the
+    calibration saw them, the narrow-error test points would be covered."""
+    from kestrel_forecast import pipeline as P
+
+    origins = ["2025-01", "2025-02", "2025-03", "2025-04"]
+    rows = []
+    for i, o in enumerate(origins):
+        for h in (1, 2, 3):
+            if i >= 2:
+                rel = 0.05  # test origins
+            else:
+                target_month = i + h  # 1-based month of the forecast target
+                rel = 0.01 if target_month < 3 else 0.10  # not yet reported at the first test origin
+            rows.append((o, h, "group EBITDA", rel))
+    cov = P.coverage(_errors(rows), origins, "level", "expanding").set_index("level").coverage_pct
+    # 2025-03 calibrates on Jan and Feb only (0% covered); by 2025-04 March is reported (100%).
+    # With a leak both origins would be fully covered.
+    assert cov["group EBITDA"] == 50
+
+
 # ------------------------------------------------------------------ end to end
 
 def test_pipeline_end_to_end(tmp_path, monkeypatch):
@@ -161,3 +207,5 @@ def test_pipeline_end_to_end(tmp_path, monkeypatch):
     for f in ("report.md", "forecast.csv", "group_forecast.png", "backtest_leaderboard.csv"):
         assert (tmp_path / "docs" / f).exists()
     assert out["mlflow_run_id"]
+    iv = out["intervals"]
+    assert len(iv) == 6 and iv["max gap"].is_monotonic_increasing

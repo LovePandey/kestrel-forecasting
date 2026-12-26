@@ -7,7 +7,7 @@ Rolling three-month P&L forecast for a fictional 9-entity group, backtested agai
 ```bash
 pip install -e ".[dev]"
 kestrel-forecast run     # backtest, pick the best configuration, forecast Q1 2026, write docs/, log to MLflow
-pytest -q                # 16 tests, about 10 seconds
+pytest -q                # 18 tests, about 10 seconds
 ```
 
 ![Group revenue and EBITDA: actual, budget, forecast with 80% interval](docs/group_forecast.png)
@@ -34,7 +34,7 @@ Before fitting, months whose actual/budget ratio is far from that series' usual 
 
 Four models: seasonal naive with growth, damped Holt-Winters per series, one gradient-boosting model of year-on-year growth across all 90 series, and the average of the first two. Four reconciliation options: none, bottom-up, OLS, and WLS with in-sample error variances. Every combination runs with and without cleaning, plus the budget, at ten origins from January to October 2025 with a three-month horizon. Each origin only sees earlier data, including for cleaning and error variances; a test checks how many months each model receives.
 
-Intervals are split-conformal: calibrated on the first five origins, coverage measured on the last five.
+Intervals are conformal on relative errors. Errors are divided by their level's median and by the square root of the horizon, pooled across levels, and the 80th percentile is scaled back, so each level and horizon gets its own width. Six ways of setting widths are compared on the last five origins, and the one closest to 80% at every level is used.
 
 ## What the backtest shows
 
@@ -42,7 +42,7 @@ Cleaning helped every model: group EBITDA error went from 3.46 to 3.17 for gradi
 
 Bottom-up worked best for the gradient-boosting model, which is accurate at the bottom. For Holt-Winters it was the worst option (7.07), while OLS kept the same accuracy as unreconciled forecasts (6.22) and made them consistent. Unreconciled aggregates were up to €430k out of line with their own parts.
 
-80% intervals covered 81% of outcomes at entity × line and 78% for group lines, but 72% for entity EBITDA and 60% for group EBITDA. The group-level figure rests on 15 test points that include the mid-2025 slowdown, and the intervals at that level are too narrow.
+80% intervals covered 84% of outcomes at entity × line, 79% for group lines, 77% for entity EBITDA and 67% for group EBITDA. One width per level, calibrated once on the first five origins, gave 81%, 78%, 72% and 60%. Most of the gain comes from recalibrating at each origin on every month already reported, rather than once; pooling and horizon scaling on their own made group EBITDA worse. The group EBITDA figure rests on 15 test points that include the mid-2025 slowdown, so one point moves it by 6.7 percentage points, and intervals at that level are still too narrow.
 
 ## MLflow
 
