@@ -24,25 +24,32 @@ WAPE in %, lower is better. Bias in %, positive means the forecast was too high.
 
 ## 80% interval coverage (out of sample)
 
-Calibrated on the first 5 origins, measured on the last 5.
+Coverage measured on the last 5 origins. `split` calibrates once on the first 5;
+`expanding` recalibrates at each test origin on every earlier forecast whose month is already reported.
+`level` sets one width per level; `pooled` pools errors across levels after dividing by each level's median;
+`pooled_h` also scales by the square root of the horizon. Ranked by the largest gap from 80% at any level.
 
-| level | coverage_pct |
-|---|---|
-| entity x line | 80.8 |
-| group line | 78.3 |
-| entity EBITDA | 71.9 |
-| group EBITDA | 60.0 |
+| method | calibration | entity x line | group line | entity EBITDA | group EBITDA | max gap | mean gap |
+|---|---|---|---|---|---|---|---|
+| pooled_h | expanding | 83.5 | 79.2 | 77.0 | 66.7 | 13.3 | 5.2 |
+| level | expanding | 80.7 | 77.5 | 70.4 | 66.7 | 13.3 | 6.6 |
+| level | split | 80.8 | 78.3 | 71.9 | 60.0 | 20.0 | 7.7 |
+| pooled_h | split | 82.9 | 79.2 | 78.5 | 53.3 | 26.7 | 8.0 |
+| pooled | expanding | 80.1 | 75.0 | 74.1 | 53.3 | 26.7 | 9.4 |
+| pooled | split | 80.6 | 75.0 | 74.8 | 46.7 | 33.3 | 11.0 |
+
+The final forecast uses `pooled_h / expanding`, calibrated on all 10 origins.
 
 ## Forecast, next quarter
 
 | series | period | forecast (EUR m) | low (EUR m) | high (EUR m) |
 |---|---|---|---|---|
-| Group|Revenue | 2026-01 | 12.59 | 12.28 | 12.9 |
-| Group|EBITDA | 2026-01 | 4.63 | 4.39 | 4.88 |
-| Group|Revenue | 2026-02 | 13.14 | 12.82 | 13.47 |
-| Group|EBITDA | 2026-02 | 5.02 | 4.75 | 5.29 |
-| Group|Revenue | 2026-03 | 13.79 | 13.45 | 14.13 |
-| Group|EBITDA | 2026-03 | 5.27 | 4.99 | 5.55 |
+| Group|Revenue | 2026-01 | 12.59 | 12.37 | 12.8 |
+| Group|EBITDA | 2026-01 | 4.63 | 4.49 | 4.78 |
+| Group|Revenue | 2026-02 | 13.14 | 12.83 | 13.46 |
+| Group|EBITDA | 2026-02 | 5.02 | 4.8 | 5.24 |
+| Group|Revenue | 2026-03 | 13.79 | 13.38 | 14.2 |
+| Group|EBITDA | 2026-03 | 5.27 | 4.98 | 5.56 |
 
 Full forecast for all 90 series: [`forecast.csv`](forecast.csv).
 
